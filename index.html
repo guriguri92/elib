@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전자도서관 통합검색</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap');
+
+:root {
+  --bg: #0d0f14;
+  --surface: #161923;
+  --surface2: #1e2330;
+  --surface3: #252b3b;
+  --border: #252d42;
+  --border2: #3a4460;
+  --accent: #4f8ef7;
+  --accent-dim: rgba(79,142,247,0.12);
+  --text: #e8ecf4;
+  --text2: #8a94b0;
+  --text3: #4a526e;
+  --green: #3ecf8e;
+  --green-bg: rgba(62,207,142,0.1);
+  --amber: #f5a623;
+  --amber-bg: rgba(245,166,35,0.1);
+  --red: #f76f6f;
+  --red-bg: rgba(247,111,111,0.1);
+  --kyobo: #4f8ef7;
+  --yes24: #e85d4a;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(79,142,247,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,142,247,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap {
+  position:relative;
+  z-index:1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 44px 24px 100px;
+}
+
+/* ── 헤더 ── */
+.hd { margin-bottom: 36px; }
+.hd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(79,142,247,0.2);
+  border-radius: 20px;
+  padding: 3px 10px;
+  margin-bottom: 14px;
+  letter-spacing: 0.06em;
+}
+.hd-tag::before {
+  content:'';
+  width:5px; height:5px;
+  border-radius:50%;
+  background: var(--accent);
+  box-shadow: 0 0 5px var(--accent);
+}
+h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+h1 em { color: var(--accent); font-style: normal; }
+.hd-sub { color: var(--text3); font-size: 13px; }
+
+/* ── 검색 박스 ── */
+.search-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.search-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,142,247,0.08);
+}
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+select.st {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  padding: 9px 28px 9px 10px;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a94b0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+input#q {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 16px;
+  padding: 8px 4px;
+}
+input#q::placeholder { color: var(--text3); }
+.btn-search {
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.btn-search:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-search:active { transform: translateY(0); }
+.btn-search:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* ── 도서관 선택 ── */
+.lib-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 12px;
+  user-select: none;
+  transition: color .15s;
+}
+.lib-toggle:hover { color: var(--text2); }
+.lib-arrow { transition: transform .2s; font-size: 9px; margin-left: auto; }
+.lib-arrow.open { transform: rotate(180deg); }
+
+.lib-panel {
+  display: none;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.lib-panel.open { display: block; }
+
+.lib-section-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.lib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all .15s;
+  user-select: none;
+}
+.lib-chip:hover { border-color: var(--border2); }
+.lib-chip.on { border-color: var(--accent); background: var(--accent-dim); }
+.lib-chip.on.yes24 { border-color: var(--yes24); background: rgba(232,93,74,0.1); }
+.chip-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.lib-chip.on .chip-dot { background: var(--accent); border-color: var(--accent); }
+.lib-chip.on.yes24 .chip-dot { background: var(--yes24); border-color: var(--yes24); }
+.chip-label { font-size: 12px; color: var(--text2); line-height: 1.3; }
+.lib-chip.on .chip-label { color: var(--text); }
+.chip-platform {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  letter-spacing: .04em;
+}
+.chip-platform.kyobo { color: var(--kyobo); background: rgba(79,142,247,0.12); }
+.chip-platform.yes24 { color: var(--yes24); background: rgba(232,93,74,0.12); }
+.chip-pending {
+  font-size: 9px;
+  color: var(--amber);
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── 로딩 ── */
+.loading {
+  display: none;
+  text-align: center;
+  padding: 64px 0;
+  color: var(--text3);
+}
+.loading.show { display: block; }
+.spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-libs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.loading-lib {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.loading-lib.done { color: var(--green); border-color: rgba(62,207,142,0.3); }
+.loading-lib.err { color: var(--red); border-color: rgba(247,111,111,0.3); }
+
+/* ── 결과 영역 ── */
+#results { display: none; }
+#results.show { display: block; }
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.result-kw {
+  font-size: 13px;
+  color: var(--text2);
+}
+.result-kw strong { color: var(--text); font-weight: 500; }
+.result-stats {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+}
+
+/* ── 보기 모드 전환 ── */
+.view-toggle {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  width: fit-content;
+}
+.view-btn {
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text3);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.view-btn.on {
+  background: var(--surface3);
+  color: var(--text);
+}
+
+/* ── 도서 기준 뷰 ── */
+.book-view {}
+
+.book-group {
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: fadeUp .2s ease forwards;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(6px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.book-group-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+}
+.book-cover {
+  width: 52px;
+  height: 70px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--surface2);
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.book-cover-placeholder {
+  width: 52px;
+  height: 70px;
+  border-radius: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text3);
+  font-size: 20px;
+}
+.book-info { flex: 1; min-width: 0; }
+.book-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.book-meta {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 8px;
+}
+.book-meta span { color: var(--text3); margin: 0 4px; }
+
+.lib-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lib-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: all .15s;
+  cursor: pointer;
+}
+.lib-badge.available {
+  background: var(--green-bg);
+  border-color: rgba(62,207,142,0.25);
+  color: var(--green);
+}
+.lib-badge.available:hover {
+  background: rgba(62,207,142,0.2);
+  transform: translateY(-1px);
+}
+.lib-badge.loaned {
+  background: var(--amber-bg);
+  border-color: rgba(245,166,35,0.25);
+  color: var(--amber);
+}
+.lib-badge.loaned:hover {
+  background: rgba(245,166,35,0.2);
+  transform: translateY(-1px);
+}
+.lib-badge.unknown {
+  background: var(--surface2);
+  border-color: var(--border);
+  color: var(--text2);
+}
+.lib-badge.unknown:hover {
+  border-color: var(--border2);
+  transform: translateY(-1px);
+}
+.lib-badge.link-only {
+  background: rgba(79,142,247,0.08);
+  border-color: rgba(79,142,247,0.3);
+  color: var(--accent2);
+}
+.lib-badge.link-only:hover {
+  background: rgba(79,142,247,0.15);
+  transform: translateY(-1px);
+}
+.badge-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.available .badge-dot { background: var(--green); }
+.loaned .badge-dot { background: var(--amber); }
+.unknown .badge-dot { background: var(--text3); }
+
+.badge-loan {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  opacity: .8;
+  margin-left: 2px;
+}
+
+/* ── 도서관 기준 뷰 ── */
+.lib-view {}
+
+.lib-result-card {
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: fadeUp .2s ease forwards;
+}
+.lib-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.lib-result-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plat-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: .04em;
+  font-weight: 500;
+}
+.plat-tag.kyobo {
+  background: rgba(79,142,247,0.12);
+  color: var(--kyobo);
+  border: 1px solid rgba(79,142,247,0.2);
+}
+.plat-tag.yes24 {
+  background: rgba(232,93,74,0.12);
+  color: var(--yes24);
+  border: 1px solid rgba(232,93,74,0.2);
+}
+.lib-result-name { font-size: 14px; font-weight: 500; }
+.lib-result-count {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--text3);
+}
+.lib-result-count strong { color: var(--accent); }
+
+.lib-book-list { padding: 4px 0; }
+.lib-book-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background .1s;
+}
+.lib-book-row:last-child { border-bottom: none; }
+.lib-book-row:hover { background: var(--surface2); }
+
+.row-cover {
+  width: 36px; height: 48px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.row-info { flex: 1; min-width: 0; }
+.row-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-meta {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.status-tag {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.status-tag.ok { background: var(--green-bg); color: var(--green); }
+.status-tag.out { background: var(--amber-bg); color: var(--amber); }
+.status-tag.unk { background: var(--surface2); color: var(--text3); }
+.row-loan {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+}
+.row-link {
+  color: var(--text3);
+  text-decoration: none;
+  padding: 4px;
+  border-radius: 5px;
+  transition: color .15s;
+  flex-shrink: 0;
+}
+.row-link:hover { color: var(--accent); }
+
+/* ── 빈 상태 ── */
+.empty {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--text3);
+}
+.empty svg { width: 44px; height: 44px; margin-bottom: 14px; opacity: .25; }
+.empty p { font-size: 13px; line-height: 2; }
+
+/* ── 에러 ── */
+.err-bar {
+  background: var(--red-bg);
+  border: 1px solid rgba(247,111,111,0.25);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--red);
+  margin-bottom: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── 푸터 ── */
+footer {
+  margin-top: 60px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+}
+
+/* ── 반응형 ── */
+@media (max-width: 600px) {
+  h1 { font-size: 21px; }
+  .search-row { flex-wrap: wrap; }
+  select.st, .btn-search { width: 100%; }
+  .result-meta { flex-direction: column; gap: 6px; align-items: flex-start; }
+  .book-group-header { flex-direction: column; }
+  footer { flex-direction: column; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 헤더 -->
+  <header class="hd">
+    <div class="hd-tag">ELIB SEARCH · prototype</div>
+    <h1>전자도서관 <em>통합검색</em></h1>
+    <p class="hd-sub">등록된 전자도서관 중 해당 전자책을 보유한 곳을 찾아드립니다</p>
+  </header>
+
+  <!-- 검색 -->
+  <div class="search-wrap">
+    <div class="search-row">
+      <select class="st" id="searchType">
+        <option value="ctts" selected>제목</option>
+        <option value="all">통합검색</option>
+        <option value="autr">저자</option>
+        <option value="pbcm">출판사</option>
+      </select>
+      <input id="q" type="text" placeholder="도서명, 저자, 출판사 검색..." autocomplete="off" maxlength="100"/>
+      <button class="btn-search" id="searchBtn" onclick="doSearch()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6.5" cy="6.5" r="4.5"/><path d="M10.5 10.5L14 14"/>
+        </svg>
+        검색
+      </button>
+    </div>
+
+    <!-- 도서관 선택 -->
+    <div class="lib-toggle" onclick="toggleLibPanel()">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M1 4h14M3 8h10M5 12h6"/>
+      </svg>
+      검색 대상 도서관 &nbsp;·&nbsp; <span id="selCount">0</span>개 선택
+      <span class="lib-arrow" id="libArrow">▼</span>
+    </div>
+
+    <div class="lib-panel" id="libPanel">
+      <div class="lib-section-label">도서관 선택 (확인된 URL만 활성화)</div>
+      <div class="lib-chips" id="libChips"></div>
+    </div>
+  </div>
+
+  <!-- 로딩 -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px;">도서관 검색 중...</div>
+    <div class="loading-libs" id="loadingLibs"></div>
+  </div>
+
+  <!-- 결과 -->
+  <div id="results">
+
+    <div class="result-meta">
+      <div class="result-kw">
+        <strong id="kwDisplay"></strong> 검색결과
+        &nbsp;·&nbsp;
+        <span id="foundLibCount" style="color:var(--green)"></span>개 도서관 보유
+        <span style="color:var(--text3);font-size:12px;" id="totalLibCount"></span>
+      </div>
+      <div class="result-stats" id="resultStats"></div>
+    </div>
+
+    <!-- 보기 모드 -->
+    <div class="view-toggle">
+      <button class="view-btn on" id="vBtn-book" onclick="setView('book')">도서 기준</button>
+      <button class="view-btn"   id="vBtn-lib"  onclick="setView('lib')">도서관 기준</button>
+    </div>
+
+    <!-- 도서 기준 -->
+    <div class="book-view" id="bookView"></div>
+
+    <!-- 도서관 기준 -->
+    <div class="lib-view" id="libView" style="display:none;"></div>
+
+    <!-- 직접 확인 필요 도서관 -->
+    <div id="linkOnlySection" style="display:none;margin-top:20px;padding-top:20px;border-top:1px solid var(--border);"></div>
+
+  </div>
+
+  <!-- 초기 빈 상태 -->
+  <div class="empty" id="emptyState">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+      <rect x="8" y="6" width="22" height="30" rx="2"/>
+      <path d="M14 13h10M14 18h10M14 23h6"/>
+      <circle cx="34" cy="34" r="10"/>
+      <path d="M30.5 34h7M34 30.5v7"/>
+    </svg>
+    <p>검색어를 입력하면<br>보유 도서관과 대출 현황을 실시간으로 확인합니다</p>
+  </div>
+
+  <footer>
+    <span>ebook-library-search · Cloudflare Worker 연동</span>
+    <span id="workerStatus">WORKER: <span style="color:var(--amber)">미연결</span></span>
+  </footer>
+</div>
+
+<script>
+// =====================================================
+// 설정 — Worker URL은 배포 후 변경
+// =====================================================
+const WORKER_URL = 'https://elib-search.elibsearch.workers.dev';
+
+// =====================================================
+// 도서관 목록
+// =====================================================
+const LIBRARIES = [
+  // ── 교보 플랫폼 ──────────────────────────────
+  {
+    id: 'mcst', name: '문화체육관광부', shortName: '문체부',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://mcst.dkyobobook.co.kr/main.ink',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'seocho_sub', name: '서초구 전자도서관', shortName: '서초구(구독)',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://seocholib.dkyobobook.co.kr/main.ink',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'seocho', name: '서초구 전자도서관', shortName: '서초구',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://ebook.seocholib.or.kr/elibrary-front/main.ink',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'klf', name: '한국도서재단', shortName: '한국도서재단',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://hspls-klf.dkyobobook.co.kr/elibrary-front/main.ink',
+    confirmed: true, active: true,
+  },
+  // ── NLS 자체 플랫폼 ──────────────────────────
+  {
+    id: 'sejong', name: '국립세종도서관', shortName: '세종',
+    desc: '교보·YES24', platform: 'kyobo',
+    mainUrl: 'https://ebook.nls.go.kr/',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'gangseo', name: '강서구 전자도서관', shortName: '강서구',
+    desc: 'YES24', platform: 'nls',
+    mainUrl: 'https://ebook.gangseo.seoul.kr/',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'mpm', name: '인사혁신처', shortName: '인사처',
+    desc: 'YES24', platform: 'nls',
+    mainUrl: 'https://mpm.yes24library.com/',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'junggu', name: '서울중구통합전자도서관', shortName: '중구',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://ebook.junggulib.or.kr/',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'ydp', name: '영등포구립도서관', shortName: '영등포',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://ydplib.dkyobobook.co.kr/',
+    confirmed: true, active: true,
+  },
+  {
+    id: 'yeouisaetgang', name: '여의샛강도서관', shortName: '여의샛강',
+    desc: '교보·YES24', platform: 'nls',
+    mainUrl: 'https://ebook.ydplib.or.kr/',
+    confirmed: true, active: true,
+  },
+];
+
+// =====================================================
+// 상태
+// =====================================================
+let currentData = null;
+let currentView = 'book';
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('elib_v2') || '{}');
+    LIBRARIES.forEach(l => {
+      if (l.id in s) l.active = s[l.id];
+    });
+  } catch(e) {}
+}
+
+function saveState() {
+  const s = {};
+  LIBRARIES.forEach(l => { s[l.id] = l.active; });
+  localStorage.setItem('elib_v2', JSON.stringify(s));
+}
+
+// =====================================================
+// 도서관 칩 렌더링
+// =====================================================
+function renderChips() {
+  const cont = document.getElementById('libChips');
+  cont.innerHTML = LIBRARIES.map(lib => `
+    <div
+      class="lib-chip ${lib.active ? 'on' : ''} ${lib.platform}"
+      id="chip-${lib.id}"
+      onclick="${lib.confirmed ? `toggleLib('${lib.id}')` : `alert('이 도서관의 URL을 아직 확인하지 못했습니다.')`}"
+      style="${!lib.confirmed ? 'opacity:.5;cursor:not-allowed;' : ''}"
+    >
+      <div class="chip-dot"></div>
+      <div>
+        <div class="chip-label">${lib.name}</div>
+        <div style="display:flex;gap:4px;margin-top:2px;align-items:center;">
+          <span class="chip-platform ${lib.platform === 'kyobo' ? 'kyobo' : 'yes24'}">${lib.desc}</span>
+          ${!lib.confirmed ? '<span class="chip-pending">URL 미확인</span>' : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+  updateSelCount();
+}
+
+function toggleLib(id) {
+  const lib = LIBRARIES.find(l => l.id === id);
+  if (!lib || !lib.confirmed) return;
+  lib.active = !lib.active;
+  saveState();
+  const chip = document.getElementById(`chip-${id}`);
+  chip.classList.toggle('on', lib.active);
+  updateSelCount();
+}
+
+function updateSelCount() {
+  document.getElementById('selCount').textContent =
+    LIBRARIES.filter(l => l.active && l.confirmed).length;
+}
+
+function toggleLibPanel() {
+  const panel = document.getElementById('libPanel');
+  const arrow = document.getElementById('libArrow');
+  const open = panel.classList.toggle('open');
+  arrow.classList.toggle('open', open);
+}
+
+// =====================================================
+// 검색 실행
+// =====================================================
+async function doSearch() {
+  const keyword = document.getElementById('q').value.trim();
+  const type = document.getElementById('searchType').value;
+
+  if (!keyword) {
+    shake(document.getElementById('q'));
+    return;
+  }
+
+  const activeLibs = LIBRARIES.filter(l => l.active && l.confirmed);
+  if (activeLibs.length === 0) {
+    alert('검색할 도서관을 선택해주세요.');
+    toggleLibPanel();
+    return;
+  }
+
+  // UI 전환
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('results').style.display = 'none';
+  showLoading(activeLibs);
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+
+  try {
+    // Worker에 요청
+    const libIds = activeLibs.map(l => l.id).join(',');
+    const url = `${WORKER_URL}/search?q=${encodeURIComponent(keyword)}&type=${type}&libs=${libIds}`;
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Worker 오류: HTTP ${res.status}`);
+
+    const data = await res.json();
+    currentData = data;
+
+    hideLoading();
+    renderResults(data);
+
+  } catch(err) {
+    hideLoading();
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// =====================================================
+// 로딩 UI
+// =====================================================
+function showLoading(libs) {
+  const el = document.getElementById('loading');
+  const libsEl = document.getElementById('loadingLibs');
+  libsEl.innerHTML = libs.map(l =>
+    `<span class="loading-lib" id="ll-${l.id}">${l.shortName}</span>`
+  ).join('');
+  el.classList.add('show');
+}
+
+function hideLoading() {
+  document.getElementById('loading').classList.remove('show');
+}
+
+// =====================================================
+// 결과 렌더링
+// =====================================================
+function renderResults(data) {
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'block';
+  resultsEl.classList.add('show');
+
+  // 키워드 표시
+  document.getElementById('kwDisplay').textContent = `"${data.keyword}"`;
+
+  // 통계
+  const found = data.results.filter(r => r.books && r.books.length > 0);
+  const total = data.results.length;
+  document.getElementById('foundLibCount').textContent = found.length;
+  document.getElementById('totalLibCount').textContent = ` / ${total}개 검색`;
+
+  const totalBooks = data.results.reduce((s, r) => s + (r.books?.length || 0), 0);
+  document.getElementById('resultStats').textContent =
+    `총 ${totalBooks}건`;
+
+  renderBookView(data);
+  renderLibView(data);
+  setView(currentView);
+}
+
+// ── 도서 기준 뷰 ──────────────────────────────────
+function renderBookView(data) {
+  const cont = document.getElementById('bookView');
+
+  // 도서 제목+저자+출판사 기준으로 그룹핑
+  // key: "제목||저자||출판사"
+  const groups = new Map();
+
+  data.results.forEach(libResult => {
+    if (!libResult.books) return;
+    const lib = LIBRARIES.find(l => l.id === libResult.id);
+
+    libResult.books.forEach(book => {
+      // 같은 책 판별 우선순위:
+      // 1. brcd(도서코드)가 있으면 → brcd 기준 (가장 정확)
+      // 2. brcd 없으면 → 제목+출판사+출판연도 기준
+      //    (저자명 표기 차이 무시: "도스토옙스키" vs "표도르 도스토옙스키")
+      let key;
+      if (book.brcd) {
+        key = `brcd:${book.brcd}`;
+      } else {
+        const year = (book.pubDate || '').slice(0, 4);
+        key = `${book.title}||${book.publisher}||${year}`;
+      }
+      if (!groups.has(key)) {
+        groups.set(key, { book, holdings: [] });
+      }
+      groups.get(key).holdings.push({
+        lib,
+        libResult,
+        book,
+      });
+    });
+  });
+
+  if (groups.size === 0) {
+    cont.innerHTML = `
+      <div class="empty">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+          <circle cx="24" cy="24" r="18"/>
+          <path d="M24 16v8M24 32h.01"/>
+        </svg>
+        <p>검색된 결과가 없습니다.<br>다른 검색어나 도서관을 시도해보세요.</p>
+      </div>`;
+    return;
+  }
+
+  cont.innerHTML = [...groups.values()].map((group, i) => {
+    const { book, holdings } = group;
+
+    const badgesHtml = holdings.map(h => {
+      // linkOnly 도서관 (세종 등) — 직접 확인 링크만 제공
+      if (h.libResult.linkOnly) {
+        return `
+          <a href="${h.libResult.searchUrl}" target="_blank" class="lib-badge link-only" title="${h.lib.name} 검색 결과로 이동">
+            <span class="badge-dot"></span>
+            ${h.lib.shortName}
+            <span class="badge-loan">직접확인 →</span>
+          </a>`;
+      }
+      const avail = h.book.available;
+      const cls = avail === true ? 'available' : avail === false ? 'loaned' : 'unknown';
+      const label = avail === true ? '대출가능' : avail === false ? '대출중' : '보유';
+      const loanStr = h.book.loan
+        ? ` ${h.book.loan.current}/${h.book.loan.total}`
+        : '';
+      const href = h.book.detailUrl || h.libResult.searchUrl || h.lib.mainUrl;
+      return `
+        <a href="${href}" target="_blank" class="lib-badge ${cls}" title="${h.lib.name} 에서 보기">
+          <span class="badge-dot"></span>
+          ${h.lib.shortName}
+          <span class="badge-loan">${loanStr || label}</span>
+        </a>`;
+    }).join('');
+
+    const coverHtml = book.coverUrl
+      ? `<img class="book-cover" src="${book.coverUrl}" alt="${book.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : '';
+    const placeholderHtml = `
+      <div class="book-cover-placeholder" ${book.coverUrl ? 'style="display:none"' : ''}>📖</div>`;
+
+    return `
+      <div class="book-group" style="animation-delay:${i * 0.04}s">
+        <div class="book-group-header">
+          ${coverHtml}${placeholderHtml}
+          <div class="book-info">
+            <div class="book-title">${book.title}</div>
+            <div class="book-meta">
+              ${book.author || '저자 미상'}
+              <span>·</span>
+              ${book.publisher || ''}
+              ${book.pubDate ? `<span>·</span> ${book.pubDate.slice(0,4)}` : ''}
+            </div>
+            <div class="lib-badges">${badgesHtml}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── 도서관 기준 뷰 ─────────────────────────────────
+function renderLibView(data) {
+  const cont = document.getElementById('libView');
+
+  const libsWithBooks = data.results.filter(r => r.books && r.books.length > 0);
+
+  if (libsWithBooks.length === 0) {
+    cont.innerHTML = `
+      <div class="empty">
+        <p>보유 도서관이 없습니다.</p>
+      </div>`;
+    return;
+  }
+
+  cont.innerHTML = libsWithBooks.map((libResult, i) => {
+    const lib = LIBRARIES.find(l => l.id === libResult.id);
+    const platform = lib?.platform || 'kyobo';
+
+    const rowsHtml = libResult.books.map(book => {
+      const avail = book.available;
+      const statusCls = avail === true ? 'ok' : avail === false ? 'out' : 'unk';
+      const statusLabel = avail === true ? '대출가능' : avail === false ? '대출중' : '보유';
+      const loanStr = book.loan ? `${book.loan.current} / ${book.loan.total}` : '-';
+
+      return `
+        <div class="lib-book-row">
+          <img class="row-cover" src="${book.coverUrl}" alt="${book.title}"
+               onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2248%22><rect fill=%22%231e2330%22 width=%2236%22 height=%2248%22/></svg>'">
+          <div class="row-info">
+            <div class="row-title">${book.title}</div>
+            <div class="row-meta">${book.author || ''} · ${book.publisher || ''} ${book.pubDate ? '· ' + book.pubDate.slice(0,4) : ''}</div>
+          </div>
+          <div class="row-status">
+            <span class="status-tag ${statusCls}">${statusLabel}</span>
+            <span class="row-loan">${loanStr}</span>
+          </div>
+          <a href="${book.detailUrl || libResult.searchUrl || '#'}" target="_blank" class="row-link" title="상세 보기">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M7 3H3a1 1 0 00-1 1v9a1 1 0 001 1h9a1 1 0 001-1V9"/>
+              <path d="M10 2h4v4M14 2L8 8"/>
+            </svg>
+          </a>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="lib-result-card" style="animation-delay:${i * 0.05}s">
+        <div class="lib-result-header">
+          <div class="lib-result-left">
+            <span class="plat-tag ${platform}">${libResult.desc || (platform === 'kyobo' ? '교보' : 'YES24')}</span>
+            <span class="lib-result-name">${libResult.name}</span>
+          </div>
+          <span class="lib-result-count">
+            <strong>${libResult.books.length}</strong>건
+            ${libResult.totalCount > libResult.books.length
+              ? ` / 전체 ${libResult.totalCount}건`
+              : ''}
+          </span>
+        </div>
+        <div class="lib-book-list">${rowsHtml}</div>
+      </div>`;
+  }).join('');
+}
+
+// =====================================================
+// linkOnly 도서관 별도 섹션
+// =====================================================
+function renderLinkOnlyLibs(data) {
+  const linkOnlyLibs = data.results.filter(r => r.linkOnly);
+  const cont = document.getElementById('linkOnlySection');
+  if (!cont) return;
+
+  if (linkOnlyLibs.length === 0) {
+    cont.style.display = 'none';
+    return;
+  }
+
+  cont.style.display = 'block';
+  cont.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">
+        아래 도서관은 기술적 제약으로 실시간 조회가 불가합니다. 링크를 클릭해 직접 확인해주세요.
+      </div>
+      ${linkOnlyLibs.map(lib => `
+        <a href="${lib.searchUrl}" target="_blank" style="
+          display:inline-flex;align-items:center;gap:8px;
+          background:var(--surface2);border:1px solid var(--border2);
+          border-radius:8px;padding:8px 14px;margin:4px;
+          color:var(--text2);text-decoration:none;font-size:13px;
+          transition:all .15s;
+        ">
+          <span style="font-size:10px;background:rgba(79,142,247,0.15);color:var(--accent);
+            border-radius:4px;padding:2px 6px;font-family:monospace;">NLS</span>
+          ${lib.name}
+          <span style="font-size:11px;color:var(--accent);">검색 결과 보기 →</span>
+        </a>
+      `).join('')}
+    </div>
+  `;
+}
+
+// =====================================================
+// 보기 전환
+// =====================================================
+function setView(mode) {
+  currentView = mode;
+  document.getElementById('bookView').style.display = mode === 'book' ? 'block' : 'none';
+  document.getElementById('libView').style.display  = mode === 'lib'  ? 'block' : 'none';
+  document.getElementById('vBtn-book').classList.toggle('on', mode === 'book');
+  document.getElementById('vBtn-lib').classList.toggle('on', mode === 'lib');
+}
+
+// =====================================================
+// 에러 표시
+// =====================================================
+function showError(msg) {
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').classList.add('show');
+  document.getElementById('bookView').innerHTML = `
+    <div class="err-bar">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="8" cy="8" r="7"/><path d="M8 5v4M8 11h.01"/>
+      </svg>
+      ${msg}
+    </div>
+    <div class="empty" style="padding:24px">
+      <p>Worker가 배포되지 않았거나 연결할 수 없습니다.<br>
+      아래 배포 가이드를 참고해 Worker를 먼저 배포해주세요.</p>
+    </div>`;
+}
+
+// =====================================================
+// 유틸
+// =====================================================
+function shake(el) {
+  el.style.outline = '2px solid var(--red)';
+  el.style.animation = 'none';
+  setTimeout(() => { el.style.outline = ''; }, 1000);
+  el.focus();
+}
+
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+// Worker 연결 확인
+async function checkWorker() {
+  const el = document.getElementById('workerStatus');
+  try {
+    const r = await fetch(`${WORKER_URL}/health`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      el.innerHTML = 'WORKER: <span style="color:var(--green)">연결됨</span>';
+    } else {
+      el.innerHTML = 'WORKER: <span style="color:var(--red)">오류</span>';
+    }
+  } catch(e) {
+    el.innerHTML = 'WORKER: <span style="color:var(--amber)">미연결</span>';
+  }
+}
+
+// =====================================================
+// 초기화
+// =====================================================
+loadState();
+renderChips();
+checkWorker();
+</script>
+</body>
+</html>
