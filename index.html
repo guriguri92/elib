@@ -778,9 +778,21 @@ const LIBRARIES = [
   },
   {
     id: 'yeouisaetgang', name: '여의샛강도서관', shortName: '여의샛강',
-    desc: '교보·YES24', platform: 'nls',
+    desc: 'YES24', platform: 'nls',
     mainUrl: 'https://ebook.ydplib.or.kr/',
+    confirmed: false, active: false,  // 522 서버 접근 불가
+  },
+  {
+    id: 'sejonglib', name: '세종시립도서관', shortName: '세종시립(구독)',
+    desc: '교보', platform: 'kyobo',
+    mainUrl: 'https://sejonglib.dkyobobook.co.kr/',
     confirmed: true, active: true,
+  },
+  {
+    id: 'sejonglib_own', name: '세종시립도서관', shortName: '세종시립(소장)',
+    desc: 'YES24', platform: 'nls',
+    mainUrl: 'https://elib.sejong.go.kr/',
+    confirmed: false, active: false,  // 522 서버 접근 불가
   },
 ];
 
@@ -792,7 +804,7 @@ let currentView = 'book';
 
 function loadState() {
   try {
-    const s = JSON.parse(localStorage.getItem('elib_v2') || '{}');
+    const s = JSON.parse(localStorage.getItem('elib_v3') || '{}');
     LIBRARIES.forEach(l => {
       if (l.id in s) l.active = s[l.id];
     });
@@ -802,7 +814,7 @@ function loadState() {
 function saveState() {
   const s = {};
   LIBRARIES.forEach(l => { s[l.id] = l.active; });
-  localStorage.setItem('elib_v2', JSON.stringify(s));
+  localStorage.setItem('elib_v3', JSON.stringify(s));
 }
 
 // =====================================================
